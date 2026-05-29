@@ -1,0 +1,7 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/carequeue-backend/.venv/Scripts/python.exe",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/carequeue-backend"
+  ],
+  "python.analysis.typeCheckingMode": "basic"
+}

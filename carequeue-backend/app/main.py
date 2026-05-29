@@ -1,13 +1,30 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlmodel import Session
 
 from app.config import settings
+from app.database import create_db_and_tables, engine
 from app.routers import health
+from app.utils.seed import seed_departments
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_db_and_tables()
+
+    with Session(engine) as session:
+        seed_departments(session)
+
+    yield
+
 
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description="Smart OPD Queue & Token Management System API",
+    lifespan=lifespan,
 )
 
 allowed_origins = [

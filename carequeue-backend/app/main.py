@@ -6,7 +6,7 @@ from sqlmodel import Session
 
 from app.config import settings
 from app.database import create_db_and_tables, engine
-from app.routers import departments, health, tokens
+from app.routers import departments, health, queue, tokens
 from app.utils.seed import seed_departments
 
 
@@ -44,6 +44,7 @@ app.add_middleware(
 app.include_router(health.router, prefix=settings.API_V1_PREFIX)
 app.include_router(departments.router, prefix=settings.API_V1_PREFIX)
 app.include_router(tokens.router, prefix=settings.API_V1_PREFIX)
+app.include_router(queue.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/")

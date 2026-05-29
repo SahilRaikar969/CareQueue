@@ -45,19 +45,43 @@ def generate_token_number(session: Session, department: Department) -> str:
     return f"{department.code}-{date_part}-{next_number:03d}"
 
 
-def calculate_queue_position(session: Session, department_id: int) -> int:
-    statement = select(Token).where(
-        Token.department_id == department_id,
-        Token.status == "waiting",
+def get_waiting_tokens(session: Session, department_id: int) -> list[Token]:
+    statement = (
+        select(Token)
+        .where(
+            Token.department_id == department_id,
+            Token.status == "waiting",
+        )
+        .order_by(Token.queue_position)
     )
-    waiting_tokens = session.exec(statement).all()
+    return list(session.exec(statement).all())
 
+
+def calculate_queue_position(session: Session, department_id: int) -> int:
+    waiting_tokens = get_waiting_tokens(session, department_id)
     return len(waiting_tokens) + 1
+
+
+def recalculate_queue_positions(session: Session, department_id: int):
+    waiting_tokens = get_waiting_tokens(session, department_id)
+
+    emergency_tokens = [token for token in waiting_tokens if token.priority == "emergency"]
+    normal_tokens = [token for token in waiting_tokens if token.priority == "normal"]
+
+    ordered_tokens = emergency_tokens + normal_tokens
+
+    for index, token in enumerate(ordered_tokens, start=1):
+        token.queue_position = index
+        token.estimated_wait_minutes = max(index - 1, 0) * DEFAULT_CONSULTATION_MINUTES
+        session.add(token)
+
+    session.commit()
 
 
 def generate_token(
     session: Session,
     request_data: TokenGenerateRequest,
+    priority: str = "normal",
 ) -> TokenRead:
     department = session.get(Department, request_data.department_id)
 
@@ -72,7 +96,7 @@ def generate_token(
     session.commit()
     session.refresh(patient)
 
-    queue_position = calculate_queue_position(session, department.id)
+    queue_position = 1 if priority == "emergency" else calculate_queue_position(session, department.id)
     estimated_wait_minutes = max(queue_position - 1, 0) * DEFAULT_CONSULTATION_MINUTES
 
     token = Token(
@@ -80,7 +104,7 @@ def generate_token(
         patient_id=patient.id,
         department_id=department.id,
         status="waiting",
-        priority="normal",
+        priority=priority,
         queue_position=queue_position,
         estimated_wait_minutes=estimated_wait_minutes,
     )
@@ -89,10 +113,13 @@ def generate_token(
     session.commit()
     session.refresh(token)
 
+    recalculate_queue_positions(session, department.id)
+    session.refresh(token)
+
     event = QueueEvent(
         token_id=token.id,
-        event_type="generated",
-        notes="Normal token generated.",
+        event_type="generated" if priority == "normal" else "emergency_generated",
+        notes="Token generated.",
     )
     session.add(event)
     session.commit()
@@ -119,3 +146,52 @@ def get_token_by_id(session: Session, token_id: int) -> TokenRead:
         )
 
     return build_token_response(token, patient, department)
+
+
+def update_token_status(
+    session: Session,
+    token_id: int,
+    new_status: str,
+    event_type: str,
+) -> TokenRead:
+    token = session.get(Token, token_id)
+
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Token not found.",
+        )
+
+    if token.status in ["completed", "cancelled"]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Token is already {token.status}.",
+        )
+
+    token.status = new_status
+
+    if new_status == "completed":
+        token.completed_at = datetime.utcnow()
+
+    session.add(token)
+    session.commit()
+    session.refresh(token)
+
+    event = QueueEvent(
+        token_id=token.id,
+        event_type=event_type,
+        notes=f"Token marked as {new_status}.",
+    )
+    session.add(event)
+    session.commit()
+
+    recalculate_queue_positions(session, token.department_id)
+
+    return get_token_by_id(session, token.id)
+
+
+def generate_emergency_token(
+    session: Session,
+    request_data: TokenGenerateRequest,
+) -> TokenRead:
+    return generate_token(session, request_data, priority="emergency")

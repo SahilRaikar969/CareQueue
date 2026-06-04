@@ -55,3 +55,30 @@ export type DepartmentReport = {
   cancelled: number
   emergency: number
 }
+
+export type DisplayToken = {
+  token_id: number
+  token_number: string
+  department_id: number
+  department_name: string
+  department_code: string
+  patient_name: string
+  status: string
+  priority: string
+  queue_position: number
+}
+
+export type DepartmentDisplayStatus = {
+  department_id: number
+  department_name: string
+  department_code: string
+  current_token: string | null
+  waiting_count: number
+  next_tokens: string[]
+}
+
+export type DisplayResponse = {
+  currently_serving: DisplayToken[]
+  upcoming_tokens: DisplayToken[]
+  departments: DepartmentDisplayStatus[]
+}

@@ -4,7 +4,8 @@ import toast from "react-hot-toast"
 import { QRCodeSVG } from "qrcode.react"
 import { Printer, Ticket } from "lucide-react"
 
-import { getDepartments, generateToken } from "@/api/tokens"
+import { getApiErrorMessage } from "@/api/client"
+import { generateToken, getDepartments } from "@/api/tokens"
 import { Button } from "@/components/ui/Button"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card"
 import { Input } from "@/components/ui/Input"
@@ -39,8 +40,8 @@ export function TokenPage() {
       try {
         const data = await getDepartments()
         setDepartments(data)
-      } catch {
-        toast.error("Failed to load departments")
+      } catch (error) {
+        toast.error(getApiErrorMessage(error))
       } finally {
         setDepartmentsLoading(false)
       }
@@ -64,6 +65,21 @@ export function TokenPage() {
       return
     }
 
+    if (form.name.trim().length < 2) {
+      toast.error("Patient name must be at least 2 characters")
+      return
+    }
+
+    if (Number(form.age) < 0 || Number(form.age) > 120) {
+      toast.error("Age must be between 0 and 120")
+      return
+    }
+
+    if (form.phone.trim().length < 7) {
+      toast.error("Phone number is too short")
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -80,8 +96,8 @@ export function TokenPage() {
       setToken(generatedToken)
       setForm(initialForm)
       toast.success("Token generated successfully")
-    } catch {
-      toast.error("Failed to generate token")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
     } finally {
       setLoading(false)
     }
@@ -197,9 +213,9 @@ export function TokenPage() {
 
               <div className="flex justify-center rounded-3xl border border-slate-100 bg-white p-5">
                 <QRCodeSVG
-  value={`CareQueue Token: ${token.token_number}`}
-  size={150}
-/>
+                  value={`CareQueue Token: ${token.token_number}`}
+                  size={150}
+                />
               </div>
 
               <div className="grid gap-3 text-sm">

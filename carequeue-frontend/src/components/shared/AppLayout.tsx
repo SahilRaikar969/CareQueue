@@ -8,7 +8,7 @@ type AppLayoutProps = {
 
 export function AppLayout({ children }: AppLayoutProps) {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 pb-20 md:pb-0 print:bg-white print:pb-0">
       <Navbar />
       {children}
     </div>

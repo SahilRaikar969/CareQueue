@@ -12,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react"
 
+import { getApiErrorMessage } from "@/api/client"
 import {
   callNextPatient,
   cancelToken,
@@ -74,8 +75,6 @@ export function StaffDashboardPage() {
     }
   }, [tokens])
 
-  
-
   async function loadQueue(departmentId: string) {
     if (!departmentId) return
 
@@ -84,12 +83,13 @@ export function StaffDashboardPage() {
     try {
       const data = await getDepartmentQueue(Number(departmentId))
       setTokens(data)
-    } catch {
-      toast.error("Failed to load queue")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
     } finally {
       setLoading(false)
     }
   }
+
   useEffect(() => {
     async function initializeDepartments() {
       try {
@@ -103,8 +103,8 @@ export function StaffDashboardPage() {
           const queueData = await getDepartmentQueue(data[0].id)
           setTokens(queueData)
         }
-      } catch {
-        toast.error("Failed to load departments")
+      } catch (error) {
+        toast.error(getApiErrorMessage(error))
       }
     }
 
@@ -120,8 +120,8 @@ export function StaffDashboardPage() {
       try {
         const data = await getDepartmentQueue(Number(selectedDepartmentId))
         setTokens(data)
-      } catch {
-        toast.error("Failed to load queue")
+      } catch (error) {
+        toast.error(getApiErrorMessage(error))
       } finally {
         setLoading(false)
       }
@@ -139,8 +139,8 @@ export function StaffDashboardPage() {
       await callNextPatient(Number(selectedDepartmentId))
       toast.success("Next patient called")
       await loadQueue(selectedDepartmentId)
-    } catch {
-      toast.error("No waiting patient available")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
     } finally {
       setActionLoading(false)
     }
@@ -159,8 +159,8 @@ export function StaffDashboardPage() {
 
       toast.success(`Token ${action}d`)
       await loadQueue(selectedDepartmentId)
-    } catch {
-      toast.error("Action failed")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
     } finally {
       setActionLoading(false)
     }
@@ -187,6 +187,21 @@ export function StaffDashboardPage() {
       return
     }
 
+    if (emergencyForm.name.trim().length < 2) {
+      toast.error("Patient name must be at least 2 characters")
+      return
+    }
+
+    if (Number(emergencyForm.age) < 0 || Number(emergencyForm.age) > 120) {
+      toast.error("Age must be between 0 and 120")
+      return
+    }
+
+    if (emergencyForm.phone.trim().length < 7) {
+      toast.error("Phone number is too short")
+      return
+    }
+
     setActionLoading(true)
 
     try {
@@ -203,8 +218,8 @@ export function StaffDashboardPage() {
       setEmergencyForm(initialEmergencyForm)
       toast.success("Emergency token created")
       await loadQueue(selectedDepartmentId)
-    } catch {
-      toast.error("Failed to create emergency token")
+    } catch (error) {
+      toast.error(getApiErrorMessage(error))
     } finally {
       setActionLoading(false)
     }

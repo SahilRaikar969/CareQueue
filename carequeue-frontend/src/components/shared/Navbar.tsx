@@ -11,7 +11,7 @@ import { cn } from "@/utils/cn"
 
 const links = [
   { label: "Home", path: "/", icon: Activity },
-  { label: "Get Token", path: "/token", icon: Ticket },
+  { label: "Token", path: "/token", icon: Ticket },
   { label: "Staff", path: "/staff", icon: LayoutDashboard },
   { label: "Display", path: "/display", icon: Monitor },
   { label: "Reports", path: "/reports", icon: BarChart3 },
@@ -20,7 +20,7 @@ const links = [
 export function Navbar() {
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/90 backdrop-blur print:hidden">
+      <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/90 backdrop-blur print:hidden">
         <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
           <NavLink to="/" className="flex items-center gap-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-600 text-white">
@@ -61,7 +61,7 @@ export function Navbar() {
         </nav>
       </header>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-100 bg-white px-2 py-2 shadow-2xl md:hidden print:hidden">
+      <nav className="fixed bottom-0 left-0 right-0 z-[9999] border-t border-slate-100 bg-white px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-2xl md:hidden print:hidden">
         <div className="grid grid-cols-5 gap-1">
           {links.map((link) => {
             const Icon = link.icon
@@ -72,15 +72,15 @@ export function Navbar() {
                 to={link.path}
                 className={({ isActive }) =>
                   cn(
-                    "flex flex-col items-center justify-center rounded-2xl px-2 py-2 text-xs font-semibold transition",
+                    "flex min-w-0 flex-col items-center justify-center rounded-2xl px-1 py-2 text-[11px] font-semibold transition",
                     isActive
                       ? "bg-teal-50 text-teal-700"
                       : "text-slate-500 hover:bg-slate-50",
                   )
                 }
               >
-                <Icon className="mb-1 h-5 w-5" />
-                {link.label}
+                <Icon className="mb-1 h-5 w-5 shrink-0" />
+                <span className="truncate">{link.label}</span>
               </NavLink>
             )
           })}
